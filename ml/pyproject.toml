@@ -1,0 +1,23 @@
+[project]
+name = "maintai-ml"
+version = "0.1.0"
+description = "MaintAI dataset preparation and machine learning tools"
+requires-python = ">=3.12,<3.13"
+dependencies = ["pandas>=2.2,<3"]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=6.29,<8",
+    "matplotlib>=3.9,<4",
+    "nbconvert>=7.16,<8",
+    "pytest>=8.3,<10",
+    "ruff>=0.11,<1",
+    "seaborn>=0.13.2,<0.14",
+]
+
+[build-system]
+requires = ["setuptools>=77,<83"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]

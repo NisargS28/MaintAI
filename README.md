@@ -1,0 +1,53 @@
+# MaintAI
+
+MaintAI is a predictive maintenance prototype built around operational sensor readings. Phase 1 establishes a reproducible Python workspace and an auditable source dataset. The initial notebook explores the synthetic observations and shows how their class imbalance affects a baseline classifier.
+
+## Set up the Python environment
+
+Install Python 3.12 and [uv](https://docs.astral.sh/uv/), then run the following from the repository root. Docker is optional for Phase 1.
+
+```powershell
+uv sync --locked --package maintai-ml
+```
+
+## Acquire and validate the dataset
+
+```powershell
+uv run --locked --package maintai-ml python -m maintai_ml.data prepare
+uv run --locked --package maintai-ml python -m maintai_ml.data validate
+```
+
+If the shell cannot reach UCI, download its official ZIP from the [dataset page](https://archive.ics.uci.edu/dataset/601/ai4i) and pass the file to `prepare`.
+
+```powershell
+uv run --locked --package maintai-ml python -m maintai_ml.data prepare --archive "C:\path\to\official-ai4i.zip"
+```
+
+`prepare` preserves the ZIP and CSV under `data/raw/ai4i/` and writes `manifest.json` with the source, DOI, license, and both SHA-256 checksums. It writes the validation summary to `data/processed/ai4i-summary.json`. If a verified snapshot already exists, `prepare` reuses it. `validate` independently rechecks the saved files offline against the pinned CSV SHA-256, the acquisition manifest, and the original schema. A checksum or schema error returns a nonzero exit status.
+
+The pinned original CSV SHA-256 is `dc6630cd9b1f0f853922fad78a1b6436570d3f1ec863f1dd5c4340ac56bc8a8e`. The pin represents the bytes verified from the official download. The ZIP, CSV, and generated reports are ignored by Git.
+
+## Explore the dataset and run checks
+
+Execute the [initial notebook](ml/notebooks/01_eda.ipynb) from a clean kernel and save the rendered notebook with its charts and tables under `artifacts/notebooks/`.
+
+```powershell
+uv run --locked --package maintai-ml python -m nbconvert --to notebook --execute ml/notebooks/01_eda.ipynb --output-dir artifacts/notebooks
+uv run --locked --package maintai-ml ruff check ml
+uv run --locked --package maintai-ml pytest -q
+```
+
+The official-archive integration test runs when `data/raw/ai4i/ai4i2020.zip` exists. The other tests cover schema validation, checksum rejection, and the offline acquisition instructions independently.
+
+### Initial findings
+
+- The verified CSV has 10,000 rows, 14 columns, and zero missing cells. Each row ID is unique, and all six-input combinations are distinct.
+- The dataset has 339 failures (3.39%). Always predicting no failure would produce 96.61% accuracy and catch zero failures. This is why later model comparisons will report minority-class recall, average precision, and F2.
+- The published label disagrees with the logical OR of the five failure-mode flags on 27 rows. Validation reports those rows as a data-quality finding and preserves their labels.
+- Rotational speed has a median of 1,503 rpm and reaches 2,886 rpm. This high upper tail is a reason to inspect the distribution before proposing any outlier treatment.
+
+## Dataset attribution and limitations
+
+Stephan Matzka, *AI4I 2020 Predictive Maintenance Dataset*, UCI Machine Learning Repository, 2020. The dataset is licensed under CC BY 4.0. MIT is the proposed license for the application code. [Dataset DOI and attribution](https://doi.org/10.24432/C5HS5C)
+
+The six operational features describe synthetic observations. The published target is a binary failure label for the supplied observation. The dataset supports learning about classification, class imbalance, calibration, and explainability. Claims about real equipment, remaining useful life, or failure timing would require longitudinal field data and field validation. See the [ML methodology and decision record](docs/ml-methodology.md).
