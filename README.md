@@ -93,6 +93,17 @@ uv run --locked --package maintai-api uvicorn maintai_api.main:app --host 127.0.
 
 The API exposes `/docs`, `/api/v1/ready`, `/api/v1/machines`, `/api/v1/predictions`, and `/api/v1/models/performance`. A successful prediction is stored in PostgreSQL. Request `/api/v1/predictions/{id}/explanation` to compute and persist its SHAP explanation. Risk band boundaries are demonstration policy and are configured separately from the model's classification threshold.
 
+## Run the web workspace
+
+With the local API running, start Next.js from `frontend/` and open `http://127.0.0.1:3000`.
+
+```powershell
+npm ci
+npm run dev
+```
+
+The workspace includes the validated prediction form, on-demand SHAP contributions, filterable prediction history, and the actual model performance report. The frontend proxies `/api/v1` to the local API. Set `MAINTAI_API_ORIGIN` before launching or building the frontend to use a different upstream origin.
+
 ## Dataset attribution and limitations
 
 Stephan Matzka, *AI4I 2020 Predictive Maintenance Dataset*, UCI Machine Learning Repository, 2020. The dataset is licensed under CC BY 4.0. MIT is the proposed license for the application code. [Dataset DOI and attribution](https://doi.org/10.24432/C5HS5C)
