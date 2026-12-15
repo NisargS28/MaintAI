@@ -1,0 +1,50 @@
+# MaintAI quick start and walkthrough
+
+MaintAI is a **local predictive maintenance demo**. You select a machine and enter its product type, air temperature, process temperature, rotational speed, torque, and tool wear. MaintAI estimates the probability that those readings correspond to a failure, explains which inputs moved the estimate up or down, and saves the result so you can review it later.
+
+## How to run it
+
+Your workspace already contains the trained model and SHAP background, so you can start the app without retraining. Start Docker Desktop, then run this from PowerShell:
+
+```powershell
+cd 'D:\Nisarg.Doc\Project\MaintAI'
+docker compose up --build --wait
+```
+
+Docker starts the **Next.js frontend**, **FastAPI backend**, and **PostgreSQL database**. The backend applies the database migration and seeds demo machines on startup.
+
+1. Open [the MaintAI workspace](http://127.0.0.1:3000).
+2. In **New prediction**, click **Use sample**, then **Run prediction**.
+3. Click **Show SHAP explanation** to see the contribution of each input.
+4. Open **Prediction history** to find the saved result and **Model performance** to see the actual evaluation metrics.
+
+The API documentation is at [localhost:8000/docs](http://127.0.0.1:8000/docs). To stop the app while preserving your prediction history, run `docker compose down`. [Deployment guide](D:/Nisarg.Doc/Project/MaintAI/docs/deployment.md)
+
+### If you’re running a fresh clone
+
+The dataset and model artifacts are generated locally. With Python 3.12 and uv installed, run these once from the repo root, then start Compose as above:
+
+```powershell
+uv sync --locked --package maintai-ml
+uv run --locked --package maintai-ml python -m maintai_ml.data prepare
+uv run --locked --package maintai-ml python -m maintai_ml.split
+uv run --locked --package maintai-ml python -m maintai_ml.train
+uv run --locked --package maintai-ml python -m maintai_ml.explain
+```
+
+If the dataset download fails, download the official UCI ZIP and pass its path with `prepare --archive "C:\path\to\ai4i.zip"`. [README](D:/Nisarg.Doc/Project/MaintAI/README.md)
+
+## What happens when you click Run prediction?
+
+1. **Next.js sends the readings to FastAPI.** The API validates the values, checks that the machine exists, and warns when a reading falls outside the training range.
+2. **The trained pipeline computes a probability.** It applies the same transformations used during training, including the temperature difference, mechanical power, and torque × tool wear. The Random Forest combines estimates from 80 trees.
+3. **The API applies two separate rules.** The model’s **34.46% classification threshold** determines the binary failure decision. The app’s **20%, 50%, and 75% boundaries** determine the displayed risk band. A probability of 40%, for example, means **failure indicated** and **moderate risk**.
+4. **PostgreSQL saves the result.** The record includes the original readings, model version, probability, class, and risk band. When you request an explanation, SHAP starts from a reference probability and shows how each input shifted it. The API saves that explanation for future review. [Architecture](D:/Nisarg.Doc/Project/MaintAI/docs/architecture.md)
+
+## How the model was built and why
+
+- **The split protects the evaluation.** The 10,000 AI4I observations were divided into **6,400 training**, **1,600 validation**, and **2,000 final test** rows. Identical inputs stay together, and identifiers and failure-mode flags stay out of the features. The final test set was reserved until the model and threshold were fixed.
+- **Average precision helped choose the model.** Failures make up only about **3.4%** of the data. Always predicting “no failure” would reach **96.61% accuracy** while catching zero failures. The tuned Random Forest led the training-fold comparison, so it was selected using average precision.
+- **F2 helped choose the threshold.** F2 puts more weight on recall, which matters when missing a failure is costly. On the final test set, the model detected **51 of 68 failures**, missed **17**, and flagged **6 healthy observations**. That’s **75% recall**, **89.5% precision**, and **0.775 F2**. [Model card](D:/Nisarg.Doc/Project/MaintAI/docs/model-card.md)
+
+AI4I is a **synthetic benchmark**, so the results show how the system classifies observations from that benchmark. Predicting *when* real equipment will fail and validating the probabilities in the field require longitudinal machine data. The current app is a local, seeded demo. [ML methodology](D:/Nisarg.Doc/Project/MaintAI/docs/ml-methodology.md)
