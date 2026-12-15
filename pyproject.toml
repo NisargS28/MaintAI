@@ -8,10 +8,10 @@ dependencies = []
 package = false
 
 [tool.uv.workspace]
-members = ["ml"]
+members = ["ml", "backend"]
 
 [tool.pytest.ini_options]
-testpaths = ["ml/tests"]
+testpaths = ["ml/tests", "backend/tests"]
 
 [tool.ruff]
 target-version = "py312"
@@ -21,4 +21,4 @@ line-length = 100
 select = ["E", "F", "I", "UP"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["maintai_ml"]
+known-first-party = ["maintai_ml", "maintai_api"]

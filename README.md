@@ -78,6 +78,21 @@ uv run --locked --package maintai-ml python -m maintai_ml.explain
 
 The command explains the served probability using 32 fixed training observations as background and 128 validation observations for the global summary. It writes the background, a global chart, a local example and chart, and a latency benchmark to `artifacts/phase4/`. Use `--model-dir` for another trusted Phase 3 bundle and a new `--output-dir` to repeat the benchmark.
 
+## Run the local prediction API
+
+Start an isolated PostgreSQL 17 instance on loopback, generate the Phase 3 and Phase 4 artifacts, and run the following from the repository root. The example credentials are for local development. The demo has a seeded identity and is intended for loopback access.
+
+```powershell
+docker run --detach --rm --name maintai-postgres --publish 127.0.0.1:55432:5432 --env POSTGRES_DB=maintai --env POSTGRES_USER=maintai --env POSTGRES_PASSWORD=maintai postgres:17
+$env:MAINTAI_DATABASE_URL = 'postgresql+psycopg://maintai:maintai@127.0.0.1:55432/maintai'
+uv sync --locked --all-packages
+uv run --locked --package maintai-api alembic -c backend/alembic.ini upgrade head
+uv run --locked --package maintai-api python -m maintai_api.seed
+uv run --locked --package maintai-api uvicorn maintai_api.main:app --host 127.0.0.1 --port 8000
+```
+
+The API exposes `/docs`, `/api/v1/ready`, `/api/v1/machines`, `/api/v1/predictions`, and `/api/v1/models/performance`. A successful prediction is stored in PostgreSQL. Request `/api/v1/predictions/{id}/explanation` to compute and persist its SHAP explanation. Risk band boundaries are demonstration policy and are configured separately from the model's classification threshold.
+
 ## Dataset attribution and limitations
 
 Stephan Matzka, *AI4I 2020 Predictive Maintenance Dataset*, UCI Machine Learning Repository, 2020. The dataset is licensed under CC BY 4.0. MIT is the proposed license for the application code. [Dataset DOI and attribution](https://doi.org/10.24432/C5HS5C)
