@@ -1,0 +1,63 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: maintai
+      POSTGRES_USER: maintai
+      POSTGRES_PASSWORD: maintai
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U maintai -d maintai"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      MAINTAI_APP_MODE: local-demo
+      MAINTAI_DATABASE_URL: postgresql+psycopg://maintai:maintai@db:5432/maintai
+      MAINTAI_MODEL_DIR: /app/artifacts/phase3
+      MAINTAI_EXPLANATION_DIR: /app/artifacts/phase4
+      MAINTAI_RISK_BOUNDARIES: ${MAINTAI_RISK_BOUNDARIES:-0.2,0.5,0.75}
+    volumes:
+      - type: bind
+        source: ./artifacts/phase3
+        target: /app/artifacts/phase3
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./artifacts/phase4
+        target: /app/artifacts/phase4
+        read_only: true
+        bind:
+          create_host_path: false
+    ports:
+      - "127.0.0.1:${MAINTAI_API_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/ready', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 25s
+      retries: 6
+  frontend:
+    build:
+      context: frontend
+    ports:
+      - "127.0.0.1:${MAINTAI_WEB_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/v1/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+volumes:
+  postgres-data:

@@ -117,6 +117,16 @@ npm run test:e2e
 
 On Windows, set `MAINTAI_BROWSER_CHANNEL=msedge` to use an installed Microsoft Edge. Set `MAINTAI_SCREENSHOT_DIR` to capture the completed prediction and evaluation screens during the browser run.
 
+## Run the demo with Docker Compose
+
+With trusted Phase 3 and Phase 4 artifacts in place, run `docker compose up --build --wait` from the repository root. Open `http://127.0.0.1:3000` for the web workspace. The [deployment guide](docs/deployment.md) explains port overrides, startup health checks, PostgreSQL backup and recovery, and the cloud deployment prerequisites.
+
+[Architecture](docs/architecture.md) · [API reference](docs/api-reference.md) · [Database design](docs/database-design.md) · [Interview guide](docs/interview-preparation.md)
+
+[Prediction screenshot](docs/screenshots/prediction-workspace.png) · [Model performance screenshot](docs/screenshots/model-performance.png)
+
+The post-MVP roadmap includes authentication and machine assignments, machine administration, batch jobs, fleet analytics, alerts, and maintenance records. Cloud hosting follows access control and deployment approval.
+
 ## Dataset attribution and limitations
 
 Stephan Matzka, *AI4I 2020 Predictive Maintenance Dataset*, UCI Machine Learning Repository, 2020. The dataset is licensed under CC BY 4.0. MIT is the proposed license for the application code. [Dataset DOI and attribution](https://doi.org/10.24432/C5HS5C)

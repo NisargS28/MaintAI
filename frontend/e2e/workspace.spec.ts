@@ -34,6 +34,7 @@ test("runs a real prediction and reopens its saved explanation", async ({ page, 
   await expect(page.getByRole("heading", { name: "F2 score" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Inspection burden" })).toBeVisible();
   if (process.env.MAINTAI_SCREENSHOT_DIR) {
+    await page.setViewportSize({ width: 1280, height: 950 });
     await page.screenshot({ path: path.join(process.env.MAINTAI_SCREENSHOT_DIR, "model-performance.png"), fullPage: false });
   }
 });
