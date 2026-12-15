@@ -38,6 +38,19 @@ The split estimates performance on held-out observations from the AI4I generator
 
 The [model card](model-card.md) records the frozen settings and test results. The final test F2 was 0.7751. The final estimate has uncertainty because the synthetic test partition contains only 68 failures.
 
+## Phase 4 probability explanations
+
+Exact SHAP treats the six raw inputs as the players and calls the entire served probability pipeline. The masked product-type codes are decoded to `L`, `M`, or `H` before inference. This keeps the category a single player and lets the existing pipeline recompute mechanical power and the other derived features for every masked input. The baseline is the mean prediction over the fixed training background. Each signed contribution shifts the baseline in probability space, and every explanation was checked to reconstruct the served probability. [SHAP ExactExplainer](https://shap.readthedocs.io/en/latest/generated/shap.ExactExplainer.html)
+
+In the 128-row validation sample, torque had the largest mean absolute contribution, followed by rotational speed and air temperature. An independent background can combine readings that rarely occur together, so the contributions describe model behavior relative to the background. They cannot establish physical causation.
+
+| Single-row operation | Warm p50 | Warm p95 |
+| --- | ---: | ---: |
+| Prediction only | 10.68 ms | 13.65 ms |
+| Exact SHAP explanation | 36.50 ms | 40.63 ms |
+
+The benchmark used 25 validation observations on one Windows CPU process with thread pools limited to one. The first explanation took 105.83 ms. The application will compute explanations through a dedicated endpoint and reuse saved results. Production latency requires a separate measurement on the deployment host.
+
 ## Requirements for later phases
 
 - **Holdout integrity.** Freeze stratified training, validation, and final test partitions before detailed feature-to-target EDA. Keep identical six-input observations together across partitions and CV folds. Fit preprocessing and any resampling in training folds. Use development data for model selection, calibration, and threshold optimization, then evaluate the frozen pipeline on the final test partition.

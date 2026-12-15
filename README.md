@@ -70,6 +70,14 @@ The run uses five training folds to compare classifiers, fit preprocessing, and 
 
 The default output directory is `artifacts/phase3/`. It contains a Joblib pipeline, model manifest, evaluation JSON, CSV and JSON comparison reports, ROC and precision-recall curves, a calibration plot, a confusion matrix, validation permutation importance, and a generated model card. The [model card](docs/model-card.md) records the reference run. Use a new `--output-dir` for an independent reproduction. Load Joblib artifacts only from a trusted local run.
 
+## Generate SHAP explanations
+
+```powershell
+uv run --locked --package maintai-ml python -m maintai_ml.explain
+```
+
+The command explains the served probability using 32 fixed training observations as background and 128 validation observations for the global summary. It writes the background, a global chart, a local example and chart, and a latency benchmark to `artifacts/phase4/`. Use `--model-dir` for another trusted Phase 3 bundle and a new `--output-dir` to repeat the benchmark.
+
 ## Dataset attribution and limitations
 
 Stephan Matzka, *AI4I 2020 Predictive Maintenance Dataset*, UCI Machine Learning Repository, 2020. The dataset is licensed under CC BY 4.0. MIT is the proposed license for the application code. [Dataset DOI and attribution](https://doi.org/10.24432/C5HS5C)
