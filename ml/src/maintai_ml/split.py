@@ -26,10 +26,15 @@ FOLD_COUNT = 5
 FROZEN_MEMBERSHIP_SHA256 = "4b99a35419953de254c050210b7d28c6229150c8b24c73e5b718abd89173afaf"
 
 
+def input_groups(frame: pd.DataFrame) -> pd.Series:
+    """Assign identical raw inputs to the same group for splits and cross-validation."""
+    return frame.groupby(list(INPUT_COLUMNS), sort=False).ngroup()
+
+
 def make_partition_ids(frame: pd.DataFrame) -> dict[str, list[int]]:
     """Take one group-stratified fold for test and one development fold for validation."""
     ordered = frame.sort_values("UDI", ignore_index=True)
-    groups = ordered.groupby(list(INPUT_COLUMNS), sort=False).ngroup()
+    groups = input_groups(ordered)
     outer = StratifiedGroupKFold(n_splits=FOLD_COUNT, shuffle=True, random_state=TEST_SEED)
     development_indices, test_indices = next(outer.split(ordered, ordered[TARGET_COLUMN], groups))
 
@@ -89,8 +94,10 @@ def prepare_split(data_dir: Path) -> dict:
     return manifest
 
 
-def load_training_rows(data_dir: Path) -> pd.DataFrame:
-    """Verify the frozen split and return only training observations to the EDA."""
+def load_partition_rows(data_dir: Path, partition: str) -> pd.DataFrame:
+    """Verify the frozen split and materialize only the explicitly requested partition."""
+    if partition not in {"train", "validation", "test"}:
+        raise ValueError(f"Unknown AI4I partition {partition!r}.")
     dataset = validate_dataset(data_dir)
     path = data_dir / "processed" / MANIFEST_NAME
     try:
@@ -110,15 +117,20 @@ def load_training_rows(data_dir: Path) -> pd.DataFrame:
     if not valid:
         raise DatasetValidationError("The AI4I split manifest does not match the frozen dataset.")
 
-    training_ids = set(partitions["train"])
-    training_csv = io.StringIO(newline="")
-    writer = csv.writer(training_csv)
+    selected_ids = set(partitions[partition])
+    selected_csv = io.StringIO(newline="")
+    writer = csv.writer(selected_csv)
     with (data_dir / "raw" / "ai4i" / CSV_NAME).open(encoding="utf-8-sig", newline="") as stream:
         rows = csv.reader(stream)
         writer.writerow(next(rows))
-        writer.writerows(row for row in rows if int(row[0]) in training_ids)
-    training_csv.seek(0)
-    return pd.read_csv(training_csv)
+        writer.writerows(row for row in rows if int(row[0]) in selected_ids)
+    selected_csv.seek(0)
+    return pd.read_csv(selected_csv)
+
+
+def load_training_rows(data_dir: Path) -> pd.DataFrame:
+    """Return only training observations to the EDA notebook."""
+    return load_partition_rows(data_dir, "train")
 
 
 def main() -> int:

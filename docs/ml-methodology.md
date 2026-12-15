@@ -29,7 +29,16 @@ These are aggregate class counts used to check stratification. All detailed anal
 
 The split estimates performance on held-out observations from the AI4I generator. The source lacks machine-level histories and real site boundaries, so it cannot establish performance across machines, time periods, or sites.
 
-## Decisions to carry into later phases
+## Phase 3 training decisions and results
+
+- **Pipeline.** Select the six raw inputs by name and fit imputation, one-hot encoding, and any scaling within each training fold. Standardize numerical columns for Logistic Regression and the RBF SVM. Compare raw inputs with temperature difference, mechanical power in watts, and torque × wear. The derived quantities describe thermal separation, load at the shaft, and accumulated wear under load.
+- **Imbalance.** Compare balanced class weights for estimators that support them and run one Random Forest SMOTENC experiment. The sampler operates inside the training pipeline and handles product type as categorical. Its interpolated numerical vectors can move off the physical relationships among raw and derived features. The unweighted engineered forest scored higher than either imbalance variant in this run. [SMOTENC documentation](https://imbalanced-learn.org/stable/references/generated/imblearn.over_sampling.SMOTENC.html)
+- **Selection.** The top tuned Random Forest reached training CV average precision of 0.9142, up from 0.9015 untuned and 0.8136 with raw inputs alone. Its mean in-fold training AP of 0.9867 remained above the validation folds' AP. The raw decision tree had a larger gap at 1.0000 versus 0.5111. This comparison motivated regularization and reinforces the need for held-out evaluation. Compare default-rule F2 across models through the exported comparison report.
+- **Calibration and threshold.** Native random-forest probabilities had lower validation Brier loss than sigmoid calibration, 0.00580 versus 0.00720, so the run retained them. The validation F2 threshold of 0.344619 caught three more failures at the cost of one additional false alarm compared with 0.5. Validation rates were 0.375 missed failures, 3.25 flagged inspections, and 0.25 unnecessary inspections per 100 observations. The model and threshold were fixed before final test evaluation. [Scikit-learn calibration guide](https://scikit-learn.org/stable/modules/calibration.html)
+
+The [model card](model-card.md) records the frozen settings and test results. The final test F2 was 0.7751. The final estimate has uncertainty because the synthetic test partition contains only 68 failures.
+
+## Requirements for later phases
 
 - **Holdout integrity.** Freeze stratified training, validation, and final test partitions before detailed feature-to-target EDA. Keep identical six-input observations together across partitions and CV folds. Fit preprocessing and any resampling in training folds. Use development data for model selection, calibration, and threshold optimization, then evaluate the frozen pipeline on the final test partition.
 - **Feature availability.** Train on product type and the five sensor measurements, plus justified features derived from those inputs. Exclude `UDI`, `Product ID`, and the `TWF`, `HDF`, `PWF`, `OSF`, and `RNF` outcome flags. IDs can expose source order and generation patterns. Outcome flags contain information that is unavailable at prediction time.

@@ -3,7 +3,15 @@ name = "maintai-ml"
 version = "0.1.0"
 description = "MaintAI dataset preparation and machine learning tools"
 requires-python = ">=3.12,<3.13"
-dependencies = ["pandas>=2.2,<3", "scikit-learn>=1.6,<2"]
+dependencies = [
+    "imbalanced-learn>=0.14,<1",
+    "joblib>=1.4,<2",
+    "numpy>=1.26,<3",
+    "pandas>=2.2,<3",
+    "scikit-learn>=1.6,<2",
+    "threadpoolctl>=3.5,<4",
+    "xgboost>=3.1,<4",
+]
 
 [dependency-groups]
 dev = [

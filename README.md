@@ -57,6 +57,19 @@ uv run --locked --package maintai-ml python -m nbconvert --to notebook --execute
 
 The command verifies the original CSV, regenerates the pinned split, and writes `data/processed/ai4i-split.json`. The manifest binds row IDs to the source checksum and records the seeds, membership checksum, and aggregate class counts. The notebook verifies the manifest and loads only training observations. The [methodology and decision record](docs/ml-methodology.md) describes the splitting method and training findings.
 
+## Train and evaluate the model
+
+After preparing the data and frozen split, run the training command from the project root.
+
+```powershell
+uv sync --locked --package maintai-ml
+uv run --locked --package maintai-ml python -m maintai_ml.train
+```
+
+The run uses five training folds to compare classifiers, fit preprocessing, and tune Random Forest and XGBoost. It uses validation data to choose the probability mapping and maximize F2. The run saves and reloads the frozen pipeline before evaluating the final test partition.
+
+The default output directory is `artifacts/phase3/`. It contains a Joblib pipeline, model manifest, evaluation JSON, CSV and JSON comparison reports, ROC and precision-recall curves, a calibration plot, a confusion matrix, validation permutation importance, and a generated model card. The [model card](docs/model-card.md) records the reference run. Use a new `--output-dir` for an independent reproduction. Load Joblib artifacts only from a trusted local run.
+
 ## Dataset attribution and limitations
 
 Stephan Matzka, *AI4I 2020 Predictive Maintenance Dataset*, UCI Machine Learning Repository, 2020. The dataset is licensed under CC BY 4.0. MIT is the proposed license for the application code. [Dataset DOI and attribution](https://doi.org/10.24432/C5HS5C)
