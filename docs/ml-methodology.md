@@ -10,6 +10,25 @@
 | Audit duplicate six-input records | Exact duplicates can let an evaluation reward memorization. Keeping matching rows together during a future split preserves their labels and avoids the data loss of deleting duplicate input records. |
 | Keep the initial EDA at the dataset and univariate level | Checking types, missingness, marginal distributions, and prevalence establishes an audit trail. Detailed feature-to-target exploration starts after the held-out split is fixed and uses training rows. |
 
+## Phase 2 split and training findings
+
+Use one fold from a five-fold `StratifiedGroupKFold` split for the final test with seed 42. Use one fold from a second five-fold split of the remaining rows for validation with seed 43. Group membership comes from the six inference inputs. Equal input records therefore stay in the same partition even if their labels differ. Stratification preserves rare failures in every partition. A row-level stratified split could put equal input records on both sides, while grouping solely by source row ID would treat matching inputs as unrelated. [Scikit-learn stratified group splitting](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.StratifiedGroupKFold.html)
+
+| Partition | Observations | Published failures | Failure rate |
+| --- | ---: | ---: | ---: |
+| Training | 6,400 | 217 | 3.39% |
+| Validation | 1,600 | 54 | 3.38% |
+| Final test | 2,000 | 68 | 3.40% |
+
+These are aggregate class counts used to check stratification. All detailed analyses below use training rows. The manifest contains membership IDs and the dataset checksum, and the code pins the membership checksum. This makes a regenerated split auditable and rejects accidental reassignment of rows.
+
+- **Product type and sample size.** The rate was 3.74% for type L (144 of 3,854), 2.94% for M (56 of 1,908), and 2.66% for H (17 of 638). The H estimate is based on the fewest observations. These are unadjusted associations in the synthetic data.
+- **Sensor patterns.** Median torque was 53.1 Nm on failures and 39.7 Nm otherwise. Median tool wear was 161 versus 108 minutes. The median temperature gap was 9.1 K on failures and 9.8 K otherwise. Test the temperature gap, mechanical power, and torque × wear as candidate features during Phase 3.
+- **Outlier handling.** Of the 39 training rows outside the torque IQR fences, 36 were labeled failures. Of the 267 outside the rotational-speed fences, 20 were labeled failures. Using the torque fences as a deletion rule would discard 36 labeled failures, so Phase 2 preserves those rows.
+- **Label integrity.** There were 19 differences between the published label and the logical OR of the flags in training. Thirteen rows had a flag with target 0, and six had target 1 with no flag. Keep the published target and exclude all outcome flags from model inputs.
+
+The split estimates performance on held-out observations from the AI4I generator. The source lacks machine-level histories and real site boundaries, so it cannot establish performance across machines, time periods, or sites.
+
 ## Decisions to carry into later phases
 
 - **Holdout integrity.** Freeze stratified training, validation, and final test partitions before detailed feature-to-target EDA. Keep identical six-input observations together across partitions and CV folds. Fit preprocessing and any resampling in training folds. Use development data for model selection, calibration, and threshold optimization, then evaluate the frozen pipeline on the final test partition.

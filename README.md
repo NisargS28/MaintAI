@@ -1,6 +1,6 @@
 # MaintAI
 
-MaintAI is a predictive maintenance prototype built around operational sensor readings. Phase 1 establishes a reproducible Python workspace and an auditable source dataset. The initial notebook explores the synthetic observations and shows how their class imbalance affects a baseline classifier.
+MaintAI is a predictive maintenance prototype built around operational sensor readings. The Python workspace preserves and validates the official AI4I source. Two notebooks document source integrity and explore relationships between sensor readings and failure labels on a frozen training partition.
 
 ## Set up the Python environment
 
@@ -45,6 +45,17 @@ The official-archive integration test runs when `data/raw/ai4i/ai4i2020.zip` exi
 - The dataset has 339 failures (3.39%). Always predicting no failure would produce 96.61% accuracy and catch zero failures. This is why later model comparisons will report minority-class recall, average precision, and F2.
 - The published label disagrees with the logical OR of the five failure-mode flags on 27 rows. Validation reports those rows as a data-quality finding and preserves their labels.
 - Rotational speed has a median of 1,503 rpm and reaches 2,886 rpm. This high upper tail is a reason to inspect the distribution before proposing any outlier treatment.
+
+## Reproduce the frozen split and detailed EDA
+
+After preparing the official dataset, run the split command and execute the [training-only EDA notebook](ml/notebooks/02_training_eda.ipynb).
+
+```powershell
+uv run --locked --package maintai-ml python -m maintai_ml.split
+uv run --locked --package maintai-ml python -m nbconvert --to notebook --execute ml/notebooks/02_training_eda.ipynb --output-dir artifacts/notebooks
+```
+
+The command verifies the original CSV, regenerates the pinned split, and writes `data/processed/ai4i-split.json`. The manifest binds row IDs to the source checksum and records the seeds, membership checksum, and aggregate class counts. The notebook verifies the manifest and loads only training observations. The [methodology and decision record](docs/ml-methodology.md) describes the splitting method and training findings.
 
 ## Dataset attribution and limitations
 
