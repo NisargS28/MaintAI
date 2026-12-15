@@ -104,6 +104,19 @@ npm run dev
 
 The workspace includes the validated prediction form, on-demand SHAP contributions, filterable prediction history, and the actual model performance report. The frontend proxies `/api/v1` to the local API. Set `MAINTAI_API_ORIGIN` before launching or building the frontend to use a different upstream origin.
 
+## Verify the complete demo
+
+Run the API with a migrated, seeded PostgreSQL test database and the trusted model and SHAP artifacts. Then run these checks from `frontend/`. Playwright starts its own Next.js server on port 13000 and writes a demonstration prediction through the real API.
+
+```powershell
+npm run lint
+npm run typecheck
+npx playwright install chromium
+npm run test:e2e
+```
+
+On Windows, set `MAINTAI_BROWSER_CHANNEL=msedge` to use an installed Microsoft Edge. Set `MAINTAI_SCREENSHOT_DIR` to capture the completed prediction and evaluation screens during the browser run.
+
 ## Dataset attribution and limitations
 
 Stephan Matzka, *AI4I 2020 Predictive Maintenance Dataset*, UCI Machine Learning Repository, 2020. The dataset is licensed under CC BY 4.0. MIT is the proposed license for the application code. [Dataset DOI and attribution](https://doi.org/10.24432/C5HS5C)
